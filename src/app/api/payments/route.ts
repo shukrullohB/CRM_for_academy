@@ -1,0 +1,79 @@
+import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { payments } from "@/db/schema";
+import { ensureSeed, getSessionUser } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
+
+async function requireManager() {
+  const database = db;
+  if (!database) {
+    return {
+      error: NextResponse.json(
+        { error: "DATABASE_URL is required" },
+        { status: 503 },
+      ),
+    };
+  }
+  await ensureSeed();
+  const session = await getSessionUser();
+  if (!session)
+    return {
+      error: NextResponse.json(
+        { error: "Sign in to view finance" },
+        { status: 401 },
+      ),
+    };
+  if (session.role !== "manager") {
+    return {
+      error: NextResponse.json(
+        { error: "Payments are restricted to the Manager role" },
+        { status: 403 },
+      ),
+    };
+  }
+  return { database, session };
+}
+
+export async function GET() {
+  const gate = await requireManager();
+  if ("error" in gate) return gate.error;
+  const rows = await gate.database.select().from(payments);
+  return NextResponse.json({ payments: rows });
+}
+
+export async function PATCH(req: Request) {
+  const gate = await requireManager();
+  if ("error" in gate) return gate.error;
+
+  const body = (await req.json().catch(() => null)) as {
+    id?: string;
+    status?: string;
+  } | null;
+  if (
+    !body?.id ||
+    !["paid", "pending", "overdue"].includes(body.status ?? "")
+  ) {
+    return NextResponse.json(
+      { error: "id and a valid status are required" },
+      { status: 400 },
+    );
+  }
+
+  const updated = await gate.database
+    .update(payments)
+    .set({
+      status: body.status,
+      date: body.status === "paid" ? "Just now" : undefined,
+    })
+    .where(eq(payments.id, body.id))
+    .returning();
+
+  if (updated.length === 0)
+    return NextResponse.json(
+      { error: "Transaction not found" },
+      { status: 404 },
+    );
+  return NextResponse.json({ payment: updated[0] });
+}
