@@ -174,7 +174,7 @@ export function roleHome(role: Role): string {
 
 /* ---- tiny PDF for seeding ---- */
 
-function makePdf(title: string, lines: string[]): string {
+export function makePdf(title: string, lines: string[]): string {
   const esc = (s: string) =>
     s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
   const ascii = (s: string) => s.replace(/[^\x20-\x7e]/g, "");

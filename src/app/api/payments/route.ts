@@ -2,29 +2,21 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { payments } from "@/db/schema";
+import { demoListPayments, demoUpdatePayment } from "@/lib/demo-store";
 import { ensureSeed, getSessionUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-async function requireManager() {
-  const database = db;
-  if (!database) {
-    return {
-      error: NextResponse.json(
-        { error: "DATABASE_URL is required" },
-        { status: 503 },
-      ),
-    };
-  }
-  await ensureSeed();
+async function checkManager() {
   const session = await getSessionUser();
-  if (!session)
+  if (!session) {
     return {
       error: NextResponse.json(
         { error: "Sign in to view finance" },
         { status: 401 },
       ),
     };
+  }
   if (session.role !== "manager") {
     return {
       error: NextResponse.json(
@@ -33,18 +25,25 @@ async function requireManager() {
       ),
     };
   }
-  return { database, session };
+  return { session };
 }
 
 export async function GET() {
-  const gate = await requireManager();
+  const gate = await checkManager();
   if ("error" in gate) return gate.error;
-  const rows = await gate.database.select().from(payments);
+
+  const database = db;
+  if (!database) {
+    return NextResponse.json({ payments: demoListPayments() });
+  }
+
+  await ensureSeed();
+  const rows = await database.select().from(payments);
   return NextResponse.json({ payments: rows });
 }
 
 export async function PATCH(req: Request) {
-  const gate = await requireManager();
+  const gate = await checkManager();
   if ("error" in gate) return gate.error;
 
   const body = (await req.json().catch(() => null)) as {
@@ -61,7 +60,21 @@ export async function PATCH(req: Request) {
     );
   }
 
-  const updated = await gate.database
+  const database = db;
+  if (!database) {
+    const result = demoUpdatePayment(body.id, body.status!);
+    if (result.error) {
+      return NextResponse.json(
+        { error: result.error },
+        { status: result.status ?? 400 },
+      );
+    }
+    return NextResponse.json({ payment: result.payment });
+  }
+
+  await ensureSeed();
+
+  const updated = await database
     .update(payments)
     .set({
       status: body.status,
@@ -77,3 +90,4 @@ export async function PATCH(req: Request) {
     );
   return NextResponse.json({ payment: updated[0] });
 }
+

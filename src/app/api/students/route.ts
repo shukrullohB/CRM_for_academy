@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { count, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { students } from "@/db/schema";
+import { demoAddStudent, demoListStudents } from "@/lib/demo-store";
 import { ensureSeed, getSessionUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const database = db;
   if (!database) {
-    return NextResponse.json({ students: [] });
+    return NextResponse.json({ students: demoListStudents() });
   }
   await ensureSeed();
   const rows = await database.select().from(students);
@@ -17,14 +18,6 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const database = db;
-  if (!database) {
-    return NextResponse.json(
-      { error: "DATABASE_URL is required" },
-      { status: 503 },
-    );
-  }
-  await ensureSeed();
   const session = await getSessionUser();
   if (!session)
     return NextResponse.json(
@@ -70,6 +63,29 @@ export async function POST(req: Request) {
       { status: 400 },
     );
 
+  const database = db;
+  if (!database) {
+    const result = demoAddStudent({
+      name,
+      grade,
+      gender: String(body.gender ?? "M"),
+      guardian,
+      guardianPhone,
+      blood: String(body.blood ?? "O+"),
+      allergy: String(body.allergy ?? "None"),
+      balance: Number(body.balance ?? 0),
+    });
+    if (result.error) {
+      return NextResponse.json(
+        { error: result.error },
+        { status: result.status ?? 400 },
+      );
+    }
+    return NextResponse.json({ student: result.student }, { status: 201 });
+  }
+
+  await ensureSeed();
+
   const [c] = await database.select({ n: count() }).from(students);
   const id = `ST-${1500 + c.n}`;
   const exists = await database
@@ -99,7 +115,7 @@ export async function POST(req: Request) {
       guardianPhone,
       blood: String(body.blood ?? "O+"),
       allergy: String(body.allergy ?? "None"),
-      behavior: String(body.behavior ?? "Good"),
+      behavior: "Good",
       joined: new Date().toLocaleDateString("en-US", {
         month: "short",
         year: "numeric",

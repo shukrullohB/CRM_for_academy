@@ -5,7 +5,7 @@ import {
   Phone, Presentation, Star, UserPlus, X,
 } from "lucide-react";
 import type { Teacher } from "@/data/mock";
-import { Avatar, Badge, Bar, Btn, Card, Modal, PageHead, Reveal, fmtUZS, useToast } from "@/components/ui";
+import { Avatar, Badge, Bar, Btn, Card, Modal, MoneyInput, PageHead, Reveal, fmtUZS, parseAmount, useToast } from "@/components/ui";
 import { Spark } from "@/components/charts";
 
 const inputCls =
@@ -31,12 +31,13 @@ function toTeacher(r: any): Teacher {
   };
 }
 
-const emptyForm = { name: "", subject: "Mathematics", email: "", phone: "", classesText: "", load: "20", salary: "7000000" };
+const emptyForm = { name: "", subject: "Mathematics", email: "", phone: "", selectedClasses: [] as string[], load: "20", salary: "7000000" };
 
 export default function TeachersPage() {
   const toast = useToast();
   const [leaves, setLeaves] = useState(initialLeaves);
   const [list, setList] = useState<Teacher[]>([]);
+  const [classOptions, setClassOptions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [adding, setAdding] = useState(false);
@@ -51,6 +52,16 @@ export default function TeachersPage() {
       .then((d) => setList(((d.teachers ?? []) as any[]).map(toTeacher)))
       .catch(() => toast({ title: "Could not load teachers", tone: "error" }))
       .finally(() => setLoading(false));
+    fetch("/api/classes")
+      .then((r) => r.json())
+      /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+      .then((d) => {
+        const ids = ((d.classes ?? []) as { id: string }[])
+          .map((c) => c.id)
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        setClassOptions(ids);
+      })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -62,7 +73,12 @@ export default function TeachersPage() {
     const res = await fetch("/api/teachers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, load: Number(form.load), salary: Number(form.salary) }),
+      body: JSON.stringify({
+        ...form,
+        classes: form.selectedClasses,
+        load: Number(form.load),
+        salary: parseAmount(form.salary),
+      }),
     });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
@@ -224,10 +240,43 @@ export default function TeachersPage() {
               {["Mathematics", "English", "Physics", "Chemistry", "Biology", "History", "IT & CS", "Literature", "Geography", "PE"].map((s) => <option key={s}>{s}</option>)}
             </select>
           </label>
-          <label className="block">
+          <label className="col-span-2 block">
             <span className="mb-1 block font-mono text-[9.5px] font-bold tracking-[0.14em] text-ink/40 uppercase">Assigned classes</span>
-            <input className={inputCls} placeholder="7A, 8B, 9A" value={form.classesText}
-              onChange={(e) => setForm({ ...form, classesText: e.target.value })} />
+            {classOptions.length === 0 ? (
+              <p className="rounded-xl border border-line bg-paper/60 px-3 py-2.5 text-[12px] text-ink/45">Loading classes…</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5 rounded-xl border border-line bg-white p-2.5">
+                {classOptions.map((id) => {
+                  const checked = form.selectedClasses.includes(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() =>
+                        setForm({
+                          ...form,
+                          selectedClasses: checked
+                            ? form.selectedClasses.filter((c) => c !== id)
+                            : [...form.selectedClasses, id],
+                        })
+                      }
+                      className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold transition-colors ${
+                        checked
+                          ? "border-pine-500 bg-pine-50 text-pine-800"
+                          : "border-line bg-paper/50 text-ink/55 hover:border-pine-300"
+                      }`}
+                    >
+                      {id}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {form.selectedClasses.length > 0 && (
+              <p className="mt-1 text-[10.5px] text-ink/40">
+                Selected: {form.selectedClasses.join(", ")}
+              </p>
+            )}
           </label>
           <label className="block">
             <span className="mb-1 block font-mono text-[9.5px] font-bold tracking-[0.14em] text-ink/40 uppercase">Email *</span>
@@ -246,8 +295,8 @@ export default function TeachersPage() {
           </label>
           <label className="block">
             <span className="mb-1 block font-mono text-[9.5px] font-bold tracking-[0.14em] text-ink/40 uppercase">Salary (so'm / month)</span>
-            <input className={inputCls} type="number" min={0} step={100000} value={form.salary}
-              onChange={(e) => setForm({ ...form, salary: e.target.value })} />
+            <MoneyInput className={inputCls} value={form.salary}
+              onChange={(v) => setForm({ ...form, salary: v })} />
           </label>
         </div>
         <div className="mt-4 flex justify-end gap-2">

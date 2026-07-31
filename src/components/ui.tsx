@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { InputHTMLAttributes, ReactNode } from "react";
 import {
   AlertTriangle, Bell, CheckCircle2, ChevronDown, ChevronUp, Info, X,
 } from "lucide-react";
@@ -9,12 +9,42 @@ import type { LucideIcon } from "lucide-react";
 /* ---------------- formatters ---------------- */
 
 export const fmtInt = (n: number) => new Intl.NumberFormat("en-US").format(n);
-export const fmtUZS = (n: number) =>
-  n >= 1_000_000
-    ? `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 2)}M so'm`
-    : n >= 1_000
-      ? `${Math.round(n / 1_000)}K so'm`
-      : `${n} so'm`;
+
+/** Full amount with a space every 3 digits: 4 000 000 */
+export const fmtAmount = (n: number) =>
+  Math.round(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+export const fmtUZS = (n: number) => `${fmtAmount(n)} so'm`;
+
+export const parseAmount = (s: string) => Number(s.replace(/\s/g, "")) || 0;
+
+export function MoneyInput({
+  value,
+  onChange,
+  className = "",
+  placeholder = "0",
+  ...rest
+}: {
+  value: string;
+  onChange: (raw: string) => void;
+  className?: string;
+  placeholder?: string;
+} & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type">) {
+  const display = value ? fmtAmount(parseAmount(value)) : "";
+  return (
+    <input
+      {...rest}
+      type="text"
+      inputMode="numeric"
+      className={className}
+      placeholder={placeholder}
+      value={display}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
+    />
+  );
+}
 
 /* ---------------- toast system ---------------- */
 

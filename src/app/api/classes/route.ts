@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { classes } from "@/db/schema";
+import { demoAddClass, demoListClasses } from "@/lib/demo-store";
 import { ensureSeed, getSessionUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const database = db;
   if (!database) {
-    return NextResponse.json({ classes: [] });
+    return NextResponse.json({ classes: demoListClasses() });
   }
   await ensureSeed();
   const rows = await database.select().from(classes);
@@ -17,14 +18,6 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const database = db;
-  if (!database) {
-    return NextResponse.json(
-      { error: "DATABASE_URL is required" },
-      { status: 503 },
-    );
-  }
-  await ensureSeed();
   const session = await getSessionUser();
   if (!session)
     return NextResponse.json(
@@ -81,6 +74,20 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
+
+  const database = db;
+  if (!database) {
+    const result = demoAddClass({ grade, section, room, teacher, capacity });
+    if (result.error) {
+      return NextResponse.json(
+        { error: result.error },
+        { status: result.status ?? 400 },
+      );
+    }
+    return NextResponse.json({ klass: result.klass }, { status: 201 });
+  }
+
+  await ensureSeed();
 
   const id = `${grade}${section}`;
   const existing = await database

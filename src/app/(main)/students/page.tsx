@@ -8,8 +8,8 @@ import {
 import { payments } from "@/data/mock";
 import type { Student } from "@/data/mock";
 import {
-  Avatar, Badge, Bar, Btn, Chip, Modal, PageHead, QrCode, RiskMeter, Tabs,
-  downloadCSV, fmtUZS, scoreTone, useToast,
+  Avatar, Badge, Bar, Btn, Chip, Modal, MoneyInput, PageHead, QrCode, RiskMeter, Tabs,
+  downloadCSV, fmtUZS, parseAmount, scoreTone, useToast,
 } from "@/components/ui";
 import { Heat, Spark } from "@/components/charts";
 
@@ -40,13 +40,14 @@ function toStudent(r: any): Student {
 
 const emptyForm = {
   name: "", grade: "7A", gender: "M", guardian: "", guardianPhone: "",
-  blood: "O+", allergy: "None", balance: "0", behavior: "Good",
+  blood: "O+", allergy: "None", balance: "0",
 };
 
 export default function StudentsPage() {
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [list, setList] = useState<Student[]>([]);
+  const [classOptions, setClassOptions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [grade, setGrade] = useState("All");
@@ -68,6 +69,19 @@ export default function StudentsPage() {
       .then((d) => setList(((d.students ?? []) as any[]).map(toStudent)))
       .catch(() => toast({ title: "Could not load students", tone: "error" }))
       .finally(() => setLoading(false));
+    fetch("/api/classes")
+      .then((r) => r.json())
+      /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+      .then((d) => {
+        const ids = ((d.classes ?? []) as { id: string }[])
+          .map((c) => c.id)
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        setClassOptions(ids);
+        if (ids.length > 0) {
+          setForm((f) => ({ ...f, grade: ids.includes(f.grade) ? f.grade : ids[0] }));
+        }
+      })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -134,7 +148,7 @@ export default function StudentsPage() {
     const res = await fetch("/api/students", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, balance: Number(form.balance) || 0 }),
+      body: JSON.stringify({ ...form, balance: parseAmount(form.balance) }),
     });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
@@ -311,7 +325,9 @@ export default function StudentsPage() {
           <label className="block">
             <span className="mb-1 block font-mono text-[9.5px] font-bold tracking-[0.14em] text-ink/40 uppercase">Class *</span>
             <select className={inputCls} value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })}>
-              {sections.map((s) => <option key={s}>{s}</option>)}
+              {classOptions.length > 0
+                ? classOptions.map((s) => <option key={s}>{s}</option>)
+                : sections.map((s) => <option key={s}>{s}</option>)}
             </select>
           </label>
           <label className="block">
@@ -343,14 +359,8 @@ export default function StudentsPage() {
           </label>
           <label className="block">
             <span className="mb-1 block font-mono text-[9.5px] font-bold tracking-[0.14em] text-ink/40 uppercase">Opening balance (so'm)</span>
-            <input className={inputCls} type="number" min={0} value={form.balance}
-              onChange={(e) => setForm({ ...form, balance: e.target.value })} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block font-mono text-[9.5px] font-bold tracking-[0.14em] text-ink/40 uppercase">Behavior</span>
-            <select className={inputCls} value={form.behavior} onChange={(e) => setForm({ ...form, behavior: e.target.value })}>
-              {["Excellent", "Good", "Fair", "Watch"].map((b) => <option key={b}>{b}</option>)}
-            </select>
+            <MoneyInput className={inputCls} value={form.balance}
+              onChange={(v) => setForm({ ...form, balance: v })} />
           </label>
         </div>
         <div className="mt-4 flex justify-end gap-2">

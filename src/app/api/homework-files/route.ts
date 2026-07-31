@@ -2,19 +2,12 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { homeworkFiles } from "@/db/schema";
+import { demoListHomeworkFiles } from "@/lib/demo-store";
 import { ensureSeed, getSessionUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const database = db;
-  if (!database) {
-    return NextResponse.json(
-      { error: "DATABASE_URL is required" },
-      { status: 503 },
-    );
-  }
-  await ensureSeed();
   const session = await getSessionUser();
   if (!session)
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
@@ -26,6 +19,15 @@ export async function GET(req: Request) {
       { status: 400 },
     );
   }
+
+  const database = db;
+  if (!database) {
+    const files = demoListHomeworkFiles(homeworkId);
+    return NextResponse.json({ files });
+  }
+
+  await ensureSeed();
+
   const rows = await database
     .select({
       id: homeworkFiles.id,
@@ -38,3 +40,4 @@ export async function GET(req: Request) {
     .where(eq(homeworkFiles.homeworkId, homeworkId));
   return NextResponse.json({ files: rows });
 }
+

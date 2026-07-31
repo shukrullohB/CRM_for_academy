@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { homeworkFiles, homeworks } from "@/db/schema";
+import { demoAddHomework, demoListHomeworks } from "@/lib/demo-store";
 import { ensureSeed, getSessionUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const database = db;
   if (!database) {
-    return NextResponse.json({ homeworks: [] });
+    return NextResponse.json({ homeworks: demoListHomeworks() });
   }
   await ensureSeed();
   const rows = await database.select().from(homeworks).orderBy();
@@ -18,14 +19,6 @@ export async function GET() {
 const MAX_PDF = 10 * 1024 * 1024;
 
 export async function POST(req: Request) {
-  const database = db;
-  if (!database) {
-    return NextResponse.json(
-      { error: "DATABASE_URL is required" },
-      { status: 503 },
-    );
-  }
-  await ensureSeed();
   const session = await getSessionUser();
   if (!session)
     return NextResponse.json(
@@ -80,6 +73,40 @@ export async function POST(req: Request) {
       );
   }
 
+  const processedFiles = [];
+  for (const f of files) {
+    const buf = Buffer.from(await f.arrayBuffer());
+    processedFiles.push({
+      name: f.name,
+      size: f.size,
+      data: buf.toString("base64"),
+    });
+  }
+
+  const database = db;
+  if (!database) {
+    const hw = demoAddHomework({
+      title,
+      subject,
+      klass,
+      due,
+      dueIn,
+      total,
+      ai,
+      teacher: session.name,
+      files: processedFiles,
+    });
+    return NextResponse.json(
+      {
+        homework: hw,
+        files: processedFiles.map((f) => ({ name: f.name, size: f.size })),
+      },
+      { status: 201 },
+    );
+  }
+
+  await ensureSeed();
+
   const inserted = await database
     .insert(homeworks)
     .values({
@@ -97,13 +124,12 @@ export async function POST(req: Request) {
     })
     .returning();
 
-  for (const f of files) {
-    const buf = Buffer.from(await f.arrayBuffer());
+  for (const pf of processedFiles) {
     await database.insert(homeworkFiles).values({
       homeworkId: inserted[0].id,
-      name: f.name,
-      size: f.size,
-      data: buf.toString("base64"),
+      name: pf.name,
+      size: pf.size,
+      data: pf.data,
       uploadedBy: session.name,
     });
   }
@@ -111,8 +137,9 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       homework: inserted[0],
-      files: files.map((f) => ({ name: f.name, size: f.size })),
+      files: processedFiles.map((f) => ({ name: f.name, size: f.size })),
     },
     { status: 201 },
   );
 }
+
