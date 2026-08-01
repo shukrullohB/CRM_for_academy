@@ -31,8 +31,15 @@ export async function POST(req: Request) {
     const remember = Boolean(body.remember);
     const demoAccounts = [
       {
+        id: 5,
+        name: "Shukrullo",
+        email: "owner@maktab.uz",
+        password: "owner123",
+        role: "owner" as const,
+      },
+      {
         id: 1,
-        name: "Feruza Karimova",
+        name: "Akmal",
         email: "manager@maktab.uz",
         password: "manager123",
         role: "manager" as const,
@@ -46,10 +53,10 @@ export async function POST(req: Request) {
       },
       {
         id: 3,
-        name: "Ravshan Karimov",
-        email: "parent@maktab.uz",
-        password: "parent123",
-        role: "parent" as const,
+        name: "Aziz Karimov",
+        email: "student@maktab.uz",
+        password: "student123",
+        role: "student" as const,
       },
     ];
     const user = demoAccounts.find(

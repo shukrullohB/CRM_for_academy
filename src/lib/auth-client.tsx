@@ -7,7 +7,7 @@ export interface AuthUser {
   id: number;
   name: string;
   email: string;
-  role: "manager" | "teacher" | "parent" | "student";
+  role: "owner" | "manager" | "teacher" | "student";
 }
 
 interface AuthState {

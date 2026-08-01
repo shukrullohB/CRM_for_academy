@@ -17,10 +17,10 @@ async function checkManager() {
       ),
     };
   }
-  if (session.role !== "manager") {
+  if (session.role !== "manager" && session.role !== "owner") {
     return {
       error: NextResponse.json(
-        { error: "Payments are restricted to the Manager role" },
+        { error: "Payments are restricted to Owner and Manager roles" },
         { status: 403 },
       ),
     };

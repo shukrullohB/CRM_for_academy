@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Award,
@@ -24,8 +25,8 @@ import {
   School,
   Search,
   Settings,
-  ShieldCheck,
   Sparkles,
+  User,
   Users,
   Wallet,
   X,
@@ -50,7 +51,7 @@ interface NavItem {
   icon: LucideIcon;
   badge?: number;
   featured?: boolean;
-  managerOnly?: boolean;
+  roles?: AuthUser["role"][];
 }
 interface NavGroup {
   id: string;
@@ -67,6 +68,7 @@ const nav: NavGroup[] = [
     label: "Overview",
     items: [
       { href: "/", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/profile", label: "Profile", icon: User },
       { href: "/ai", label: "AI Studio", icon: Sparkles, featured: true },
     ],
   },
@@ -74,9 +76,9 @@ const nav: NavGroup[] = [
     id: "academics",
     label: "Academics",
     items: [
-      { href: "/students", label: "Students", icon: Users },
-      { href: "/teachers", label: "Teachers", icon: Presentation },
-      { href: "/classes", label: "Classes", icon: School },
+      { href: "/students", label: "Students", icon: Users, roles: ["owner", "manager", "teacher"] },
+      { href: "/teachers", label: "Teachers", icon: Presentation, roles: ["owner", "manager"] },
+      { href: "/classes", label: "Classes", icon: School, roles: ["owner", "manager"] },
       { href: "/schedule", label: "Schedule", icon: CalendarDays },
       { href: "/attendance", label: "Attendance", icon: ClipboardCheck },
     ],
@@ -94,8 +96,8 @@ const nav: NavGroup[] = [
     id: "operations",
     label: "Operations",
     items: [
-      { href: "/payments", label: "Payments", icon: Wallet, managerOnly: true },
-      { href: "/reports", label: "Reports", icon: BarChart3 },
+      { href: "/payments", label: "Payments", icon: Wallet, roles: ["owner", "manager"] },
+      { href: "/reports", label: "Reports", icon: BarChart3, roles: ["owner", "manager", "teacher"] },
     ],
   },
   {
@@ -114,11 +116,20 @@ const nav: NavGroup[] = [
 ];
 
 const roleLabel: Record<string, string> = {
+  owner: "Owner",
   manager: "Manager",
   teacher: "Teacher",
-  parent: "Parent",
   student: "Student",
 };
+
+function navItemsFor(role: AuthUser["role"]) {
+  return nav
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((i) => !i.roles || i.roles.includes(role)),
+    }))
+    .filter((g) => g.items.length > 0);
+}
 
 /* ---------------- Sidebar ---------------- */
 
@@ -138,18 +149,7 @@ function Sidebar({
   const pathname = usePathname();
   const [openGroups, setOpenGroups] = useState<string[]>(nav.map((g) => g.id));
 
-  const visibleNav = useMemo(
-    () =>
-      nav
-        .map((g) => ({
-          ...g,
-          items: g.items.filter(
-            (i) => !i.managerOnly || user.role === "manager",
-          ),
-        }))
-        .filter((g) => g.items.length > 0),
-    [user.role],
-  );
+  const visibleNav = useMemo(() => navItemsFor(user.role), [user.role]);
 
   const toggleGroup = (id: string) =>
     setOpenGroups((g) =>
@@ -221,7 +221,7 @@ function Sidebar({
                     const active = pathname === item.href;
                     const Icon = item.icon;
                     return (
-                      <a
+                      <Link
                         key={item.href}
                         href={item.href}
                         title={collapsed ? item.label : undefined}
@@ -265,15 +265,9 @@ function Sidebar({
                                 {item.badge}
                               </span>
                             ) : null}
-                            {item.managerOnly && (
-                              <ShieldCheck
-                                size={11}
-                                className="text-pine-400"
-                              />
-                            )}
                           </>
                         )}
-                      </a>
+                      </Link>
                     );
                   })}
                 </div>
@@ -317,7 +311,7 @@ function Sidebar({
 
 /* ---------------- Topbar ---------------- */
 
-function GlobalSearch() {
+function GlobalSearch({ role }: { role: AuthUser["role"] }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -342,12 +336,12 @@ function GlobalSearch() {
             x.subject.toLowerCase().includes(s),
         )
         .slice(0, 3),
-      pages: nav
+      pages: navItemsFor(role)
         .flatMap((g) => g.items)
         .filter((p) => p.label.toLowerCase().includes(s))
         .slice(0, 4),
     };
-  }, [q]);
+  }, [q, role]);
 
   const go = (href: string) => {
     setOpen(false);
@@ -445,6 +439,7 @@ const toneMap: Record<string, string> = {
 
 const pageMeta: Record<string, { title: string; sub: string }> = {
   "/": { title: "Dashboard", sub: "Your school at a glance" },
+  "/profile": { title: "Profile", sub: "Your account & access" },
   "/ai": { title: "AI Studio", sub: "Your copilot for the whole school" },
   "/students": { title: "Students", sub: "Directory & profiles" },
   "/teachers": { title: "Teachers", sub: "Faculty & performance" },
@@ -488,7 +483,7 @@ function Topbar({ onMenu, user }: { onMenu: () => void; user: AuthUser }) {
 
         <div className="ml-auto flex flex-1 justify-end gap-2 sm:gap-2.5">
           <div className="hidden flex-1 max-w-md sm:block">
-            <GlobalSearch />
+            <GlobalSearch role={user.role} />
           </div>
 
           <div className="relative">
@@ -518,7 +513,7 @@ function Topbar({ onMenu, user }: { onMenu: () => void; user: AuthUser }) {
                       icon: BookOpenCheck,
                       href: "/homework",
                     },
-                    ...(user.role === "manager"
+                    ...(user.role === "manager" || user.role === "owner"
                       ? [{ label: "Invoice", icon: Wallet, href: "/payments" }]
                       : []),
                     { label: "AI prompt", icon: Sparkles, href: "/ai" },
@@ -610,8 +605,9 @@ function Topbar({ onMenu, user }: { onMenu: () => void; user: AuthUser }) {
           </button>
 
           <button
+            onClick={() => router.push("/profile")}
             className="hidden transition-transform hover:scale-105 sm:block"
-            title={`${user.name} · ${roleLabel[user.role]}`}
+            title={`${user.name} · ${roleLabel[user.role]} · open profile`}
           >
             <Avatar name={user.name} size={36} online />
           </button>

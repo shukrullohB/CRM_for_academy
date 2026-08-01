@@ -225,8 +225,8 @@ export interface Announcement {
 }
 
 export const announcements: Announcement[] = [
-  { id: "A-1", title: "Parent–teacher conference — Saturday Oct 25", body: "All homeroom teachers will be available 09:00–13:00. Individual slots open in the app from Wednesday.", category: "Event", audience: ["Parents", "Teachers"], pinned: true, priority: "high", unread: true, author: "Feruza Karimova", date: "Today 08:15", attachments: 1 },
-  { id: "A-2", title: "Autumn break: Oct 27 – Nov 2", body: "No classes during break. Homework deadlines shift automatically by 7 days.", category: "General", audience: ["Students", "Parents", "Teachers"], pinned: true, priority: "normal", unread: true, author: "Feruza Karimova", date: "Yesterday", attachments: 0 },
+  { id: "A-1", title: "Parent–teacher conference — Saturday Oct 25", body: "All homeroom teachers will be available 09:00–13:00. Individual slots open in the app from Wednesday.", category: "Event", audience: ["Parents", "Teachers"], pinned: true, priority: "high", unread: true, author: "Akmal", date: "Today 08:15", attachments: 1 },
+  { id: "A-2", title: "Autumn break: Oct 27 – Nov 2", body: "No classes during break. Homework deadlines shift automatically by 7 days.", category: "General", audience: ["Students", "Parents", "Teachers"], pinned: true, priority: "normal", unread: true, author: "Akmal", date: "Yesterday", attachments: 0 },
   { id: "A-3", title: "Math olympiad school round — results", body: "12 students qualified for the district round. Congratulations to Dilnoza R. (1st place, 98/100).", category: "Academic", audience: ["Students", "Teachers"], pinned: false, priority: "normal", unread: true, author: "Rustam Abdullayev", date: "Yesterday", attachments: 2 },
   { id: "A-4", title: "Overdue September fees — final reminder", body: "Accounts outstanding >30 days will be flagged for review after Friday. Contact the finance office for payment plans.", category: "Fees", audience: ["Parents"], pinned: false, priority: "high", unread: false, author: "Finance Office", date: "Oct 13", attachments: 1 },
   { id: "A-5", title: "New IT lab opens in Room 214", body: "20 new workstations, robotics kits and a 3D printer. Booking opens Monday.", category: "General", audience: ["Students", "Teachers"], pinned: false, priority: "normal", unread: false, author: "O'ktam Safarov", date: "Oct 12", attachments: 3 },
@@ -351,9 +351,9 @@ export const reportCatalog = [
 /* ---------------- misc helpers data ---------------- */
 
 export const currentUser = {
-  name: "Feruza Karimova",
+  name: "Akmal",
   role: "Principal · Maktab-42, Tashkent",
-  initials: "FK",
+  initials: "AK",
 };
 
 export const riskStudents = () =>

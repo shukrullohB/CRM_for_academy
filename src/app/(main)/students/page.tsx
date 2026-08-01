@@ -533,11 +533,11 @@ function StudentProfile({ s, onClose }: { s: Student; onClose: () => void }) {
               <div className="rounded-xl border border-line p-4">
                 <div className="flex items-center justify-between py-1">
                   <span className="text-[13px] font-semibold text-ink/75">October tuition</span>
-                  <div className="flex items-center gap-2"><span className="font-mono text-[12px] font-bold">1,500,000 so'm</span><Badge tone={s.balance ? "red" : "green"}>{s.balance ? "unpaid" : "paid"}</Badge></div>
+                  <div className="flex items-center gap-2"><span className="font-mono text-[12px] font-bold">1 500 000 so'm</span><Badge tone={s.balance ? "red" : "green"}>{s.balance ? "unpaid" : "paid"}</Badge></div>
                 </div>
                 <div className="flex items-center justify-between py-1">
                   <span className="text-[13px] font-semibold text-ink/75">September tuition</span>
-                  <div className="flex items-center gap-2"><span className="font-mono text-[12px] font-bold">1,500,000 so'm</span><Badge tone="green">paid</Badge></div>
+                  <div className="flex items-center gap-2"><span className="font-mono text-[12px] font-bold">1 500 000 so'm</span><Badge tone="green">paid</Badge></div>
                 </div>
               </div>
             )}
@@ -566,7 +566,7 @@ function StudentProfile({ s, onClose }: { s: Student; onClose: () => void }) {
         {tab === "notes" && (
           <div>
             <div className="space-y-2">
-              {[{ by: "Feruza K.", text: "Strong term in Mathematics. Keep encouraging participation in olympiads.", date: "Oct 10" }, ...notes].map((n, i) => (
+              {[{ by: "Akmal", text: "Strong term in Mathematics. Keep encouraging participation in olympiads.", date: "Oct 10" }, ...notes].map((n, i) => (
                 <div key={i} className="rounded-xl border border-line bg-paper/50 p-3">
                   <p className="text-[12.5px] text-ink/75">{n.text}</p>
                   <p className="mt-1 font-mono text-[9.5px] text-ink/40">{n.by} · {n.date}</p>

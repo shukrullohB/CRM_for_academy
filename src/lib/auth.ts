@@ -23,7 +23,7 @@ import {
 export const SESSION_COOKIE = "maktab_sid";
 const DEMO_SESSION_COOKIE = "maktab_demo_user";
 
-export type Role = "manager" | "teacher" | "parent" | "student";
+export type Role = "owner" | "manager" | "teacher" | "student";
 
 export interface SessionUser {
   id: number;
@@ -162,11 +162,11 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 export function roleHome(role: Role): string {
   switch (role) {
     case "manager":
+    case "owner":
+    case "student":
       return "/";
     case "teacher":
       return "/homework";
-    case "parent":
-      return "/announcements";
     default:
       return "/";
   }
@@ -226,7 +226,14 @@ export async function ensureSeed(): Promise<void> {
     // users
     await db.insert(users).values([
       {
-        name: "Feruza Karimova",
+        name: "Shukrullo",
+        email: "owner@maktab.uz",
+        passwordHash: hashPassword("owner123"),
+        role: "owner",
+        phone: "+998 90 000 0000",
+      },
+      {
+        name: "Akmal",
         email: "manager@maktab.uz",
         passwordHash: hashPassword("manager123"),
         role: "manager",
@@ -240,10 +247,10 @@ export async function ensureSeed(): Promise<void> {
         phone: "+998 90 111 2233",
       },
       {
-        name: "Ravshan Karimov",
-        email: "parent@maktab.uz",
-        passwordHash: hashPassword("parent123"),
-        role: "parent",
+        name: "Aziz Karimov",
+        email: "student@maktab.uz",
+        passwordHash: hashPassword("student123"),
+        role: "student",
         phone: "+998 90 123 4501",
       },
     ]);

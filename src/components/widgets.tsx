@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle, ArrowRight, Award, BarChart3, BookOpenCheck, CalendarDays, Check,
@@ -618,10 +619,10 @@ export function QuickActions() {
 
 function ViewAll({ href, className = "" }: { href: string; className?: string }) {
   return (
-    <a href={href} className={`group/va flex items-center gap-1 text-[11px] font-bold text-pine-700 transition-colors hover:text-gold-700 ${className}`}>
+    <Link href={href} className={`group/va flex items-center gap-1 text-[11px] font-bold text-pine-700 transition-colors hover:text-gold-700 ${className}`}>
       View all
       <ArrowRight size={12} className="transition-transform duration-200 group-hover/va:translate-x-1" />
-    </a>
+    </Link>
   );
 }
 

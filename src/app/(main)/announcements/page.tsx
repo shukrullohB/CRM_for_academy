@@ -29,7 +29,7 @@ export default function AnnouncementsPage() {
     const a: Announcement = {
       id: `A-${Date.now()}`, title: title.trim(), body: body.trim() || "—",
       category: cat, audience: aud, pinned, priority: high ? "high" : "normal",
-      unread: false, author: "Feruza Karimova", date: "Just now", attachments: 0,
+      unread: false, author: "Akmal", date: "Just now", attachments: 0,
     };
     setItems((l) => [a, ...l]);
     setTitle(""); setBody(""); setHigh(false); setPinned(false); setComposing(false);

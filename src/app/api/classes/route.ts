@@ -24,7 +24,7 @@ export async function POST(req: Request) {
       { error: "Sign in to create classes" },
       { status: 401 },
     );
-  if (session.role !== "manager") {
+  if (session.role !== "manager" && session.role !== "owner") {
     return NextResponse.json(
       { error: "Only managers can create classes" },
       { status: 403 },

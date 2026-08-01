@@ -3,15 +3,44 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft, CheckCircle2, Eye, EyeOff, GraduationCap, KeyRound, Loader2, Lock, Mail,
-  Sparkles,
+  ArrowLeft, BookOpenCheck, CheckCircle2, Crown, Eye, EyeOff, GraduationCap, KeyRound,
+  Loader2, Lock, Mail, ShieldCheck, Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-client";
 
 const demoAccounts = [
-  { role: "Manager", email: "manager@maktab.uz", pass: "manager123" },
-  { role: "Teacher", email: "teacher@maktab.uz", pass: "teacher123" },
-  { role: "Parent", email: "parent@maktab.uz", pass: "parent123" },
+  {
+    role: "owner" as const,
+    label: "Owner",
+    email: "owner@maktab.uz",
+    pass: "owner123",
+    icon: Crown,
+    desc: "Full access — finance, staff, classes, reports & school settings.",
+  },
+  {
+    role: "manager" as const,
+    label: "Manager",
+    email: "manager@maktab.uz",
+    pass: "manager123",
+    icon: ShieldCheck,
+    desc: "School operations — students, classes, attendance, homework, payments.",
+  },
+  {
+    role: "student" as const,
+    label: "Student",
+    email: "student@maktab.uz",
+    pass: "student123",
+    icon: GraduationCap,
+    desc: "My portal — schedule, homework, grades, attendance & fee status.",
+  },
+  {
+    role: "teacher" as const,
+    label: "Teacher",
+    email: "teacher@maktab.uz",
+    pass: "teacher123",
+    icon: BookOpenCheck,
+    desc: "My classes — homework, grades, attendance & exam results.",
+  },
 ];
 
 export default function LoginClient() {
@@ -19,6 +48,7 @@ export default function LoginClient() {
   const { user, loading, login } = useAuth();
 
   const [view, setView] = useState<"signin" | "forgot">("signin");
+  const [role, setRole] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -52,9 +82,8 @@ export default function LoginClient() {
 
     // Login succeeded — AuthProvider sets user, useEffect above will redirect
     // But we also do a direct redirect for speed:
-    const role = res.user?.role;
-    if (role === "teacher") { router.replace("/homework"); }
-    else if (role === "parent") { router.replace("/announcements"); }
+    const r = res.user?.role;
+    if (r === "teacher") { router.replace("/homework"); }
     else { router.replace("/"); }
   };
 
@@ -125,7 +154,38 @@ export default function LoginClient() {
             {view === "signin" ? (
               <>
                 <h2 className="font-display text-[24px] font-extrabold tracking-tight text-ink">Sign in</h2>
-                <p className="mt-1 text-[13px] text-ink/50">Use your school account to continue.</p>
+                <p className="mt-1 text-[13px] text-ink/50">Choose a role or enter your school account.</p>
+
+                <div className="mt-4 grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+                  {demoAccounts.map((a) => {
+                    const Icon = a.icon;
+                    const active = role === a.role;
+                    return (
+                      <button key={a.role} type="button"
+                        onClick={() => { setRole(a.role); setEmail(a.email); setPassword(a.pass); setError(null); }}
+                        className={`group flex flex-col items-center gap-1.5 rounded-xl border px-1.5 py-2.5 transition-all duration-200 ${
+                          active
+                            ? "border-pine-600 bg-pine-50 shadow-sm"
+                            : "border-line bg-white hover:-translate-y-0.5 hover:border-pine-300 hover:shadow-sm"
+                        }`}
+                        aria-pressed={active}>
+                        <span className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                          active ? "bg-pine-700 text-white" : "bg-paper text-ink/45 group-hover:text-pine-700"
+                        }`}>
+                          <Icon size={15} strokeWidth={2.3} />
+                        </span>
+                        <span className={`text-[10.5px] font-bold ${active ? "text-pine-800" : "text-ink/55"}`}>
+                          {a.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 flex h-4 items-center gap-1 text-[11px] text-ink/45">
+                  {role
+                    ? <>{demoAccounts.find((a) => a.role === role)?.label} view — {demoAccounts.find((a) => a.role === role)?.desc}</>
+                    : "Pick a demo role to fill the form below."}
+                </p>
 
                 {error && (
                   <div className="anim-pop mb-4 flex items-start gap-2.5 rounded-xl border border-coral-200 bg-coral-50 px-3.5 py-2.5">
